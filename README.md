@@ -64,7 +64,7 @@ This typically fetches ~21 articles per category (7 sources × ~3 articles per s
 
 Open **http://localhost:5173** in your browser!
 
-> 💡 **Automated Updates**: News automatically refreshes every 6 hours in the background (the first automatic run occurs ~6 hours after startup). To trigger an immediate refresh, POST to `http://localhost:8000/scraper/refresh-news`.
+> 💡 **Automated Updates**: News automatically refreshes every 6 hours in the background. A quick initial collection is triggered on service startup to seed the database (it will fall back to sample articles if real scraping fails). To trigger an immediate refresh manually, POST to `http://localhost:8000/scraper/refresh-news`.
 
 **Quick troubleshooting:**
 - Check logs to inspect service output: `./logs/genai.log`, `./logs/backend.log`, `./logs/frontend.log`.
@@ -85,6 +85,7 @@ Open **http://localhost:5173** in your browser!
 - **Top 5 Articles**: Shows related articles with clickable links
 - **Category Aware**: Automatically detects topic (tech, health, sports, etc.)
 - **Smart Responses**: AI analysis + source articles for every question
+- **Auto-scrape fallback**: If the bot can't find recent articles for a "latest"/list query, it will trigger a quick background scrape and retry automatically
 - **Powered by Llama 3.2-3B-Instruct** via HuggingFace Inference API
 
 ### 🔍 Advanced Features
