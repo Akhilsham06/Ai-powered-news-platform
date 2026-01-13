@@ -66,11 +66,15 @@ async def startup_event():
     logger.info("🤖 AI Agents: News Scraper → Validator → VectorDB Storage")
     
     # Start periodic collection (every 6 hours) - first run will happen after 6 hours
-    from agents.supervisor_agent import periodic_news_collection
+    from agents.supervisor_agent import periodic_news_collection, initialize_news_collection
     asyncio.create_task(periodic_news_collection(interval_hours=6))
+
+    # Also kick off an initial collection on startup (quick mode), falling back to samples
+    # This ensures the UI has articles available immediately without manual intervention
+    asyncio.create_task(initialize_news_collection(use_samples=True))
     
     logger.info("✅ Service ready!")
-    logger.info("⏰ Automatic news updates every 6 hours")
+    logger.info("⏰ Automatic news updates every 6 hours (initial run started at boot)")
     logger.info("💡 Trigger manual collection: POST /scraper/refresh-news")
 
 
