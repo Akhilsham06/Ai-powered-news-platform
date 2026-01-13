@@ -1,4 +1,4 @@
-# 🤖 ML-Powered AI News Platform
+# 🤖 AI Agent News Intelligence Platform (Rag Based)
 
 A fully intelligent news aggregation platform powered by **AI Agents**, **RAG (Retrieval Augmented Generation)**, **RSS Feed Collection**, and **Llama 3.2 LLM**. The system automatically collects real news articles from the internet using AI agents and provides an intelligent chatbot for news queries.
 
@@ -8,8 +8,8 @@ A fully intelligent news aggregation platform powered by **AI Agents**, **RAG (R
 
 ```bash
 # Clone the repository
-git clone https://github.com/PavankumarPkeshwa/ML-Powered-AI-News-Platform.git
-cd ML-Powered-AI-News-Platform
+git clone https://github.com/Akhilsham06/Ai-powered-news-platform.git
+cd Ai-powered-news-platform
 
 # Install Backend dependencies
 cd Backend && npm install && cd ..
@@ -36,8 +36,8 @@ HF_TOKEN=hf_your_token_here
 2. Create a new token (Read access is sufficient)
 3. Copy and paste into `.env` file
 
-> 💡 **Without `.env`**: App uses local Flan-T5 model (slower responses)  
-> ✨ **With `.env`**: App uses Llama 3.2 via API (fast, intelligent responses)
+> 💡 **Without `.env`**: App falls back to a local Flan-T5 model (slower responses).  
+> ✨ **With `HUGGINGFACE_TOKEN` or `HF_TOKEN` set**: App uses Llama 3.2 via the HuggingFace Inference API (serverless, faster). Set either `HUGGINGFACE_TOKEN` or `HF_TOKEN` in `genai-with-agentic-ai/.env` to enable the HF-based model.
 
 ### 3. Start All Services
 
@@ -58,13 +58,19 @@ bash scripts/start-all.sh
 curl -X POST http://localhost:8000/scraper/refresh-news
 ```
 
-This fetches ~20 articles per category (Technology, Business, Science, Health, Sports, Entertainment).
+This typically fetches ~21 articles per category (7 sources × ~3 articles per source) across categories — roughly ~120–130 articles in a full refresh.
 
 ### 5. Access the Platform
 
 Open **http://localhost:5173** in your browser!
 
-> 💡 **Automated Updates**: News automatically refreshes every 6 hours in the background.
+> 💡 **Automated Updates**: News automatically refreshes every 6 hours in the background. A quick initial collection is triggered on service startup to seed the database (it will fall back to sample articles if real scraping fails). To trigger an immediate refresh manually, POST to `http://localhost:8000/scraper/refresh-news`.
+
+**Quick troubleshooting:**
+- Check logs to inspect service output: `./logs/genai.log`, `./logs/backend.log`, `./logs/frontend.log`.
+- Populate sample articles (useful for local testing): `curl -X POST http://localhost:8000/scraper/populate-samples`.
+- Manually ingest a URL: `curl 'http://localhost:8000/agent/ingest?url=<NEWS_URL>'`.
+- If a service fails to start, re-run `bash scripts/start-all.sh` and review the log files above.
 
 ## ✨ Key Features
 
@@ -72,13 +78,14 @@ Open **http://localhost:5173** in your browser!
 - **RSS Feed Integration**: Automatically collects from TechCrunch, The Verge, BBC, CNBC, ESPN, Variety, and more
 - **AI Agent Pipeline**: Manager Agent → News Scraper → Validator → VectorDB
 - **Article Discovery**: Intelligent parsing of RSS feeds and homepage article links
-- **30+ Sources**: Across Technology, Business, Science, Health, Sports, Entertainment
+- **60+ Sources**: Across Technology, Business, Science, Health, Sports, Entertainment
 
 ### 🤖 Intelligent AI Chatbot
 - **Always Analytical**: Every query gets AI reasoning from Llama 3.2
 - **Top 5 Articles**: Shows related articles with clickable links
 - **Category Aware**: Automatically detects topic (tech, health, sports, etc.)
 - **Smart Responses**: AI analysis + source articles for every question
+- **Auto-scrape fallback**: If the bot can't find recent articles for a "latest"/list query, it will trigger a quick background scrape and retry automatically
 - **Powered by Llama 3.2-3B-Instruct** via HuggingFace Inference API
 
 ### 🔍 Advanced Features
@@ -91,7 +98,7 @@ Open **http://localhost:5173** in your browser!
 ## 📁 Project Structure
 
 ```
-ML-Powered-AI-News-Platform/
+Ai-powered-news-platform/
 ├── Backend/                 # Node.js Express API Gateway
 ├── Frontend/                # React + TypeScript + Vite
 ├── genai-with-agentic-ai/  # Python FastAPI with RAG & AI Agents
@@ -362,7 +369,7 @@ NEWS_SOURCES = {
     # ... more categories
 }
 
-# Collects 2-3 sources per category = 30+ articles
+# Collects ~7 sources per category (varies) → ~21 articles per category → ~120+ articles total
 await auto_collect_news(quick_mode=False)
 ```
 

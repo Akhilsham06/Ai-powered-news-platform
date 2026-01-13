@@ -121,11 +121,15 @@ def detect_query_type(message: str) -> tuple[str, str]:
 
 
 @router.post("/message")
-def chat_message(chat: ChatMessage) -> ChatResponse:
+async def chat_message(chat: ChatMessage) -> ChatResponse:
     """
     AI Chatbot endpoint with two modes:
     1. List mode: Shows top articles directly
     2. Analytical mode: Uses LLM to generate reasoned answers
+
+    This function now runs asynchronously and will attempt a quick scraping
+    (via auto_collect_news) for list-type queries when no articles are found,
+    ensuring users get fresh content without manual triggers.
     """
     try:
         vectordb = get_vector_db()
@@ -136,10 +140,10 @@ def chat_message(chat: ChatMessage) -> ChatResponse:
         # Get conversation history
         history = conversation_memory.get(conv_id, [])
         
-        # Detect category from query
-        _, detected_category = detect_query_type(chat.message)
+        # Detect query type and category from query
+        query_type, detected_category = detect_query_type(chat.message)
         
-        print(f"🔍 Category: {detected_category}")
+        print(f"🔍 Category: {detected_category} | Query type: {query_type}")
         
         # Search for relevant news articles (always get 5 for display)
         search_k = 5
@@ -157,6 +161,25 @@ def chat_message(chat: ChatMessage) -> ChatResponse:
                 docs = vectordb.similarity_search(chat.message, k=search_k)
         else:
             docs = vectordb.similarity_search(chat.message, k=search_k)
+
+        # If this is a list-style query and we found no documents, trigger a QUICK scrape
+        # to fetch recent articles and try again (automates LangGraph-like behavior)
+        if (not docs) and (query_type == 'list'):
+            try:
+                from agents.supervisor_agent import auto_collect_news
+                # Quick collection runs faster and won't clear old articles
+                print("🔁 No articles found — triggering quick auto-collection...")
+                await auto_collect_news(quick_mode=True, clear_old=False)
+                # Re-run the search after collection
+                if filter_dict:
+                    docs = vectordb.similarity_search(chat.message, k=search_k, filter=filter_dict)
+                    if not docs:
+                        docs = vectordb.similarity_search(chat.message, k=search_k)
+                else:
+                    docs = vectordb.similarity_search(chat.message, k=search_k)
+            except Exception as e:
+                print(f"⚠️ Auto-collection failed: {e}")
+                # proceed without blocking — we will return a friendly message below
         
         if not docs:
             answer = "I don't have any information about that topic in my current news database. Could you ask about Technology, Business, Science, Health, Sports, or Entertainment news?"
